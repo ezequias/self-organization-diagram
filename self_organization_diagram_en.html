@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-Organization · Interactive Diagram</title>
+<style>
+  :root { --bg:#0e1116; --panel:#161b22; --line:#2b333d; --text:#e6e9ee; --muted:#8b96a5; --accent:#f5b642; --accent2:#4fb3ff; }
+  :root[data-theme="light"] { --bg:#f7f8fa; --panel:#ffffff; --line:#d9dee5; --text:#1b2330; --muted:#5c6776; --accent:#b7791f; --accent2:#1f6feb; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#0e1116; --panel:#161b22; --line:#2b333d; --text:#e6e9ee; --muted:#8b96a5; --accent:#f5b642; --accent2:#4fb3ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; line-height:1.45; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 18px 40px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 600; }
+  .sub { color: var(--muted); margin: 0 0 22px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: 1fr 1.7fr; gap: 18px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .panel h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+
+  .flow { display: flex; flex-direction: column; gap: 10px; }
+  .node { cursor: pointer; border: 1px solid var(--line); background: transparent; color: var(--text); text-align: left; padding: 12px 14px; border-radius: 10px; font: inherit; transition: border-color .15s, background .15s; }
+  .node:hover, .node:focus-visible { border-color: var(--accent2); outline: none; }
+  .node.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .node strong { display: block; font-size: 15px; }
+  .node span { color: var(--muted); font-size: 12px; }
+  .down { color: var(--line); text-align: center; line-height: 1; font-size: 14px; }
+  .detail { margin-top: 14px; min-height: 96px; font-size: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .detail b { color: var(--accent); }
+
+  canvas { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); cursor: crosshair; background: linear-gradient(#1a2230, #0e1116); }
+  :root[data-theme="light"] canvas { background: linear-gradient(#e9f1fb, #f7f8fa); }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  button.tool { background: var(--accent2); color: #fff; border: 0; padding: 7px 12px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; }
+  button.tool.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .stat { font-size: 13px; color: var(--muted); }
+  .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td { border-top: 1px solid var(--line); padding: 9px 4px; vertical-align: top; }
+  td:first-child { color: var(--accent); width: 42%; font-weight: 600; }
+  td:last-child { color: var(--muted); }
+  footer { margin-top: 18px; font-size: 12px; color: var(--muted); }
+
+  .audio { display: flex; gap: 14px; align-items: center; margin: 0 0 18px; }
+  .audio .play { flex: 0 0 auto; width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--accent); color: #111; font-size: 18px; cursor: pointer; }
+  .audio .play:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  .audio-info { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+  .audio-info strong { font-size: 15px; }
+  .audio-info span { font-size: 13px; color: var(--muted); }
+  .audio audio { width: 100%; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Self-Organization: Islands of Order in a Sea of Chaos</h1>
+  <p class="sub">Click the nodes to read each idea. In the simulation, sand falls from a hand and builds a mound.</p>
+
+  <section class="panel audio" aria-label="Podcast audio">
+    <button class="play" id="playBtn" aria-label="Play podcast" aria-pressed="false">▶</button>
+    <div class="audio-info">
+      <strong>Podcast: How Sandpile Physics Prevents Team Collapse</strong>
+      <span>A conversation on The Critical State: Per Bak's Sandpile</span>
+      <audio id="podcast" preload="metadata" src="How_Sandpile_Physics_Prevents_Team_Collapse.mp3" controls></audio>
+    </div>
+  </section>
+
+  <div class="grid">
+
+    <section class="panel">
+      <h2>Concept flow</h2>
+      <div class="flow" id="flow">
+        <button class="node active" data-k="grain"><strong>1. Grains fall</strong><span>slow input of energy</span></button>
+        <div class="down">↓</div>
+        <button class="node" data-k="slope"><strong>2. The pile gets steep</strong><span>the system reaches a critical slope</span></button>
+        <div class="down">↓</div>
+        <button class="node" data-k="avalanche"><strong>3. Avalanches of every size</strong><span>small ones are common, large ones are rare</span></button>
+        <div class="down">↓</div>
+        <button class="node" data-k="powerlaw"><strong>4. Power law</strong><span>frequency vs. size forms a straight line on a log-log plot</span></button>
+        <div class="down">↓</div>
+        <button class="node" data-k="connected"><strong>5. The whole system connects</strong><span>one disturbance can travel across the entire structure</span></button>
+      </div>
+      <div class="detail" id="detail"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Simulation: a mound of sand</h2>
+      <canvas id="pile" width="720" height="480" aria-label="Simulation of sand falling from a hand onto a mound"></canvas>
+      <div class="row">
+        <button class="tool" id="drop1">Drop 1 grain</button>
+        <button class="tool" id="drop50">Drop 50</button>
+        <button class="tool ghost" id="reset">Reset</button>
+        <span class="stat" id="stat"></span>
+      </div>
+      <p class="hint">Click the canvas to drop one grain. Each grain falls from the hand, lands on the mound, and, if the slope gets too steep, slides down and may trigger an avalanche.</p>
+    </section>
+
+  </div>
+
+  <div class="grid" style="margin-top:18px">
+    <section class="panel" style="grid-column:1 / -1">
+      <h2>How Scrum keeps a team at the critical point</h2>
+      <table>
+        <tr><td>Slow driving, fast relaxation</td><td>The Sprint Goal protects work inside the timebox. If change arrives faster than the team can absorb it, the critical state is destroyed.</td></tr>
+        <tr><td>Controlled burns</td><td>Small, frequent releases stop problems from piling up into large fires.</td></tr>
+        <tr><td>Plan for the tail</td><td>The average misleads. Short sprints limit the damage any single avalanche can do.</td></tr>
+        <tr><td>Measure the distribution</td><td>Look at the shape of cycle times and defects on a log-log scale, not only at the average.</td></tr>
+        <tr><td>Composition matters</td><td>People who can carry some stress and pass it on make the critical state possible.</td></tr>
+      </table>
+    </section>
+  </div>
+
+  <footer>Explanations written in original words. Simulation in plain JavaScript, no dependencies. Caveat: many claimed power laws in nature do not survive careful statistical analysis (Clauset, Shalizi and Newman, 2009).</footer>
+</div>
+
+<script>
+const INFO = {
+  grain: "<b>Slow input.</b> Grains fall one at a time. Most stay where they land. The mound grows without any sudden change at first.",
+  slope: "<b>Critical slope.</b> Over time the pile reaches a steepness that stops increasing. Nobody tunes this. The system finds the point by itself.",
+  avalanche: "<b>Avalanches.</b> One extra grain may do nothing, nudge a few neighbors, or start a large slide. There is no typical avalanche.",
+  powerlaw: "<b>Power law.</b> On a log-log plot, how often each size occurs forms a straight line. Small events are common and large ones are rare.",
+  connected: "<b>Global connection.</b> Below the critical point, effects stay local. Above it, the pile collapses. At the critical point, information spreads across every scale."
+};
+const flow = document.getElementById('flow');
+const detail = document.getElementById('detail');
+function show(k){
+  detail.innerHTML = INFO[k];
+  flow.querySelectorAll('.node').forEach(n => n.classList.toggle('active', n.dataset.k === k));
+}
+flow.addEventListener('click', e => { const b = e.target.closest('.node'); if (b) show(b.dataset.k); });
+show('grain');
+
+// ---- Side-view sand pile (one-dimensional Bak–Tang–Wiesenfeld model) ----
+const cv = document.getElementById('pile');
+const ctx = cv.getContext('2d');
+const G = 5;                        // grain size in pixels
+const W = cv.width / G;             // number of columns
+const BASE = cv.height - 30;        // ground line in pixels
+const HAND_Y = 60;                  // hand height in pixels
+const HAND_X = Math.floor(W / 2);   // column under the hand
+const SLOPE = 2;                    // max height difference between neighbors
+
+let h, pending, inflight, lastSpawn, total, lastAvalanche, maxH;
+
+function reset(){
+  h = new Array(W).fill(0);
+  pending = 0; inflight = []; lastSpawn = 0;
+  total = 0; lastAvalanche = 0; maxH = 0;
+  updateStat();
+}
+
+// Relax the pile: if a neighbor differs by more than SLOPE, a grain slides over.
+function relax(){
+  let moves = 0;
+  const stack = [];
+  for (let i = 0; i < W; i++) stack.push(i);
+  while (stack.length) {
+    const i = stack.pop();
+    for (const j of [i-1, i+1]) {
+      if (j < 0 || j >= W) continue;
+      if (h[i] - h[j] > SLOPE) {
+        h[i]--; h[j]++; moves++;
+        stack.push(i, j);
+        if (h[i] - h[j] <= SLOPE) break;
+      }
+    }
+    // grains that pass the edge leave the simulation (open edges)
+  }
+  return moves;
+}
+
+function landGrain(x){
+  h[x]++; total++;
+  lastAvalanche = relax();
+  maxH = Math.max(maxH, ...h);
+  updateStat();
+}
+
+function jitterX(){
+  return Math.max(0, Math.min(W-1, HAND_X + Math.floor(Math.random()*5) - 2));
+}
+
+function spawn(){
+  const x = jitterX();
+  inflight.push({ x, t0: performance.now(), dur: 380 });
+}
+
+function queue(n){
+  pending += n;
+}
+
+function updateStat(){
+  document.getElementById('stat').textContent =
+    `grains: ${total} · max height: ${maxH} · last avalanche: ${lastAvalanche} moves`;
+}
+
+function draw(now){
+  ctx.clearRect(0, 0, cv.width, cv.height);
+
+  // ground
+  ctx.fillStyle = 'rgba(139,150,165,0.35)';
+  ctx.fillRect(0, BASE, cv.width, 2);
+
+  // hand (origin reference)
+  ctx.fillStyle = 'rgba(139,150,165,0.5)';
+  ctx.beginPath();
+  ctx.ellipse(HAND_X*G + G/2, HAND_Y, 26, 9, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // sand mound
+  for (let x = 0; x < W; x++) {
+    for (let r = 0; r < h[x]; r++) {
+      const shade = ((x*7 + r*13) % 5) * 6;
+      ctx.fillStyle = `rgb(${226 - shade}, ${190 - shade}, ${120 - shade/2})`;
+      ctx.fillRect(x*G, BASE - (r+1)*G, G-1, G-1);
+    }
+  }
+
+  // grains falling from the hand
+  for (let k = inflight.length - 1; k >= 0; k--) {
+    const g = inflight[k];
+    const f = Math.min(1, (now - g.t0) / g.dur);
+    const target = BASE - (h[g.x] + 1) * G + G/2;   // current top of the mound
+    const y = HAND_Y + (target - HAND_Y) * (f * f); // speeds up, like a real fall
+    ctx.fillStyle = '#f5d27a';
+    ctx.beginPath();
+    ctx.arc(g.x*G + G/2, y, 2.6, 0, Math.PI*2);
+    ctx.fill();
+    if (f >= 1) {
+      landGrain(g.x);
+      inflight.splice(k, 1);
+    }
+  }
+}
+
+// Animation loop: releases queued grains at the chosen pace and draws the scene
+function loop(now){
+  const interval = pending > 1 ? 70 : 0;
+  if (pending > 0 && now - lastSpawn >= interval) {
+    spawn();
+    pending--;
+    lastSpawn = now;
+  }
+  draw(now);
+  requestAnimationFrame(loop);
+}
+
+document.getElementById('drop1').onclick = () => queue(1);
+document.getElementById('drop50').onclick = () => queue(50);
+document.getElementById('reset').onclick = reset;
+cv.addEventListener('click', () => queue(1));
+
+// Podcast player: custom button controls the native <audio> element
+const audio = document.getElementById('podcast');
+const playBtn = document.getElementById('playBtn');
+function syncPlayBtn(){
+  const playing = !audio.paused && !audio.ended;
+  playBtn.textContent = playing ? '❚❚' : '▶';
+  playBtn.setAttribute('aria-label', playing ? 'Pause podcast' : 'Play podcast');
+  playBtn.setAttribute('aria-pressed', String(playing));
+}
+playBtn.addEventListener('click', () => {
+  if (audio.paused) audio.play().catch(() => {});
+  else audio.pause();
+});
+['play', 'pause', 'ended'].forEach(ev => audio.addEventListener(ev, syncPlayBtn));
+syncPlayBtn();
+
+reset();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
